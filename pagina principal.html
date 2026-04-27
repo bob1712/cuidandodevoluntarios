@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ministério de Cuidado</title>
+<script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-4">
+
+<div class="max-w-6xl mx-auto">
+
+<h1 class="text-3xl font-bold text-center text-blue-700 mb-6">
+Ministério de Cuidado ❤️
+</h1>
+
+<!-- LOGIN -->
+<div id="loginTela" class="bg-white p-6 rounded-lg shadow max-w-md mx-auto mt-10">
+<input id="usuario" type="text" placeholder="Usuário"
+class="border p-2 rounded w-full mb-4">
+<input id="senha" type="password" placeholder="Senha"
+class="border p-2 rounded w-full mb-4">
+<button onclick="login()"
+class="bg-blue-600 text-white px-4 py-2 rounded w-full">
+Entrar
+</button>
+<p id="erroLogin" class="text-red-600 text-sm mt-3 hidden text-center">
+Usuário ou senha inválidos
+</p>
+</div>
+
+<!-- APP -->
+<div id="appTela" class="hidden">
+
+<div class="flex justify-between items-center mb-6 flex-wrap gap-2">
+<span id="nivelAcesso" class="font-semibold"></span>
+<div class="flex gap-2 flex-wrap">
+<button onclick="exportarExcel()"
+class="bg-green-600 text-white px-3 py-1 rounded text-sm">
+📤 Exportar Excel
+</button>
+<button onclick="logout()"
+class="bg-gray-600 text-white px-3 py-1 rounded text-sm">
+Sair
+</button>
+</div>
+</div>
+
+<!-- RELATÓRIO -->
+<div class="bg-white p-4 rounded shadow mb-6">
+<h2 class="font-bold text-lg mb-2">📊 Relatório</h2>
+<p id="relatorio"></p>
+</div>
+
+<!-- ANIVERSARIANTES -->
+<div class="bg-white p-4 rounded shadow mb-6">
+<h2 class="font-bold text-lg mb-2">🎂 Aniversariantes do Mês</h2>
+<div id="aniversariantes"></div>
+</div>
+
+<!-- CADASTRO -->
+<div id="cadastroBox" class="bg-white p-4 rounded shadow mb-6 hidden">
+<input id="nome" type="text" placeholder="Nome e Sobrenome"
+class="border p-2 rounded w-full mb-2">
+<input id="aniversario" type="date"
+class="border p-2 rounded w-full mb-2">
+<select id="discipulado" class="border p-2 rounded w-full mb-2">
+<option value="Sim">Discipulado: Sim</option>
+<option value="Não">Discipulado: Não</option>
+</select>
+<select id="cuidado" class="border p-2 rounded w-full mb-2">
+<option value="Sim">Precisa de Cuidado: Sim</option>
+<option value="Não">Precisa de Cuidado: Não</option>
+</select>
+<input id="lider" type="text" placeholder="Líder Responsável"
+class="border p-2 rounded w-full mb-2">
+<input id="encontro" type="date"
+class="border p-2 rounded w-full mb-2">
+<textarea id="observacao" placeholder="Observação"
+class="border p-2 rounded w-full mb-2"></textarea>
+<button onclick="adicionarPessoa()"
+class="bg-blue-600 text-white px-4 py-2 rounded">
+Adicionar
+</button>
+</div>
+
+<div id="lista" class="space-y-4"></div>
+
+</div>
+</div>
+
+<script>
+
+let pessoas = [];
+let usuarioLogado = null;
+
+const usuarios = [
+{ usuario:"pastor", senha:"1234", nivel:"Pastor"},
+{ usuario:"voluntario", senha:"1234", nivel:"Voluntário"}
+];
+
+function salvarDados(){
+localStorage.setItem("pessoasIgreja",JSON.stringify(pessoas));
+localStorage.setItem("usuarioLogado",JSON.stringify(usuarioLogado));
+}
+
+function carregarDados(){
+const dados=localStorage.getItem("pessoasIgreja");
+if(dados) pessoas=JSON.parse(dados);
+
+const user=localStorage.getItem("usuarioLogado");
+if(user){
+usuarioLogado=JSON.parse(user);
+mostrarApp();
+}
+}
+
+function login(){
+const u=document.getElementById("usuario").value;
+const s=document.getElementById("senha").value;
+
+const encontrado=usuarios.find(x=>x.usuario===u && x.senha===s);
+
+if(!encontrado){
+document.getElementById("erroLogin").classList.remove("hidden");
+return;
+}
+
+usuarioLogado=encontrado;
+salvarDados();
+mostrarApp();
+}
+
+function mostrarApp(){
+document.getElementById("loginTela").classList.add("hidden");
+document.getElementById("appTela").classList.remove("hidden");
+document.getElementById("nivelAcesso").innerText="Logado como: "+usuarioLogado.nivel;
+
+if(usuarioLogado.nivel==="Pastor"){
+document.getElementById("cadastroBox").classList.remove("hidden");
+}
+
+renderizar();
+}
+
+function logout(){
+usuarioLogado=null;
+localStorage.removeItem("usuarioLogado");
+location.reload();
+}
+
+function adicionarPessoa(){
+if(usuarioLogado.nivel!=="Pastor")return;
+
+pessoas.push({
+id:Date.now(),
+nome:nome.value,
+aniversario:aniversario.value,
+discipulado:discipulado.value,
+cuidado:cuidado.value,
+lider:lider.value,
+encontro:encontro.value,
+observacao:observacao.value,
+visitas:[]
+});
+
+salvarDados();
+renderizar();
+}
+
+function adicionarVisita(id){
+const nota=prompt("Observação da visita:");
+if(!nota)return;
+
+const p=pessoas.find(x=>x.id===id);
+p.visitas.push({data:new Date().toLocaleDateString(),nota});
+salvarDados();
+renderizar();
+}
+
+function renderizar(){
+const lista=document.getElementById("lista");
+lista.innerHTML="";
+
+pessoas.forEach(p=>{
+lista.innerHTML+=`
+<div class="bg-white p-4 rounded shadow">
+<h3 class="font-bold">${p.nome}</h3>
+<p class="text-sm">Líder: ${p.lider||"-"}</p>
+<p class="text-sm">Discipulado: ${p.discipulado}</p>
+<p class="text-sm">Cuidado: ${p.cuidado}</p>
+<button onclick="adicionarVisita(${p.id})"
+class="bg-green-600 text-white px-3 py-1 rounded text-sm mt-2">
+Registrar Visita
+</button>
+</div>`;
+});
+
+gerarRelatorio();
+mostrarAniversariantes();
+}
+
+function gerarRelatorio(){
+const total=pessoas.length;
+const discipulado=pessoas.filter(p=>p.discipulado==="Sim").length;
+const cuidado=pessoas.filter(p=>p.cuidado==="Sim").length;
+const visitas=pessoas.reduce((t,p)=>t+p.visitas.length,0);
+
+document.getElementById("relatorio").innerText=
+`Total: ${total} | Discipulado: ${discipulado} | Precisam de cuidado: ${cuidado} | Visitas registradas: ${visitas}`;
+}
+
+function mostrarAniversariantes(){
+const mesAtual=new Date().getMonth();
+const lista=document.getElementById("aniversariantes");
+lista.innerHTML="";
+
+const anivers=pessoas.filter(p=>{
+if(!p.aniversario)return false;
+return new Date(p.aniversario).getMonth()===mesAtual;
+});
+
+if(anivers.length===0){
+lista.innerHTML="<p class='text-sm'>Nenhum aniversariante este mês</p>";
+return;
+}
+
+anivers.forEach(p=>{
+lista.innerHTML+=`<p class="text-sm">${p.nome} - ${p.aniversario}</p>`;
+});
+}
+
+function exportarExcel(){
+let csv="Nome,Aniversario,Discipulado,Cuidado,Lider,Encontro,Observacao\n";
+
+pessoas.forEach(p=>{
+csv+=`${p.nome},${p.aniversario},${p.discipulado},${p.cuidado},${p.lider},${p.encontro},${p.observacao}\n`;
+});
+
+const blob=new Blob([csv],{type:"text/csv"});
+const link=document.createElement("a");
+link.href=URL.createObjectURL(blob);
+link.download="relatorio_cuidado.csv";
+link.click();
+}
+
+carregarDados();
+
+</script>
+</body>
+</html>
